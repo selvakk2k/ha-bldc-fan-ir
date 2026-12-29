@@ -7,6 +7,13 @@ on:
     branches: [main]
 
 jobs:
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
   hacs:
     name: HACS Validation
     runs-on: ubuntu-latest
