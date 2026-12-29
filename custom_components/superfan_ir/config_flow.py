@@ -199,14 +199,24 @@ class SuperfanConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            updated_options = {
+                **entry.options,
+                CONF_FAN_MODEL: user_input[CONF_FAN_MODEL],
+                CONF_IR_FORMAT: user_input[CONF_IR_FORMAT],
+            }
             if hasattr(self, "async_update_reload_and_abort"):
                 return self.async_update_reload_and_abort(
                     entry,
+                    title=user_input["name"],
                     data={**entry.data, **user_input},
+                    options=updated_options,
                     reason="reconfigure_successful",
                 )
             self.hass.config_entries.async_update_entry(
-                entry, data={**entry.data, **user_input}
+                entry,
+                title=user_input["name"],
+                data={**entry.data, **user_input},
+                options=updated_options,
             )
             await self.hass.config_entries.async_reload(entry.entry_id)
             return self.async_abort(reason="reconfigure_successful")
@@ -349,7 +359,7 @@ class SuperfanOptionsFlow(OptionsFlow):
             ),
             vol.Optional(CONF_MQTT_TOPIC): selector.TextSelector(),
             vol.Optional(CONF_RECEIVER_ENTITY_ID): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain=["infrared", "remote"])
+                selector.EntitySelectorConfig(domain="infrared")
             ),
             vol.Optional(CONF_AVAILABILITY_ENTITY_ID): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["binary_sensor", "input_boolean", "switch", "device_tracker"])

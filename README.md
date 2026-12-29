@@ -67,17 +67,17 @@ Exposes last control source tracking and connection state sensors to monitor bla
 
 During setup, select the remote model mapping matching your physical ceiling fan:
 
-| Brand / Family | Remote Model | Speed Levels | Presets & Capabilities | Verified Hardware |
+| Brand / Family | Remote Model | Speed Levels | Presets & Capabilities | Verification Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Atomberg** | Standard BLDC Remote | 6 Speeds (1–6 + Boost) | Boost Mode, Sleep Mode, Timer (1h, 2h, 3h, 6h), LED Toggle | SmartIR 1160/1170 Sourced (Experimental) (Renesa, Efficio, Aris, Studio, Erica) |
-| **Superfan** | T10 Remote | 5 Speeds (1–5) | Breeze Mode, Speed Adjust, 2h Timer, 6h Timer | ✅ Super X, A, V, J, P, Visree T6/P6 |
-| **Superfan** | T12/6 Remote | 3 Speeds (Low, Med, High) | Breeze Mode, Eco Mode, Sleep Mode, Reverse Mode, Wellness, AC Mix, 2h/6h Timer | ✅ Super Q Series |
-| **Orient** | BLDC Remote | 5 Speeds (1–5 + Boost) | Breeze Mode, Sleep Mode, Boost Mode, Timer (2h, 4h, 6h, 8h) | ✅ I-Tome, Aeroslim, Wendy, Ecotech |
-| **Activa** | BLDC Remote | 6 Speeds (1–6 + Boost) | Boost Mode, Sleep Mode, Timer (1h, 2h, 4h, 8h) | ✅ Gracia, Energia, Apsara |
-| **Goldmedal** | BLDC Remote | 6 Speeds (1–6) | Sleep Mode, Breeze Mode, Timer (2h, 4h, 6h, 8h), LED Light | ✅ Opus Prime, Winzo, Spacio, Aura Lux |
+| **Atomberg** | Standard BLDC Remote | 6 Speeds (1–6) | Sleep Mode, Timer, LED Light | ✅ Captured (Renesa, Efficio, Aris, Studio, Erica) |
+| **Superfan** | T10 Remote | 5 Speeds (1–5) | Breeze Mode, Eco Mode, Sleep Mode, 2h/6h Timer | Cross-checked with T12/6 capture (Super X, A, V, J, P, Visree T6/P6) |
+| **Superfan** | T12/6 Remote | 3 Speeds (Low, Med, High) | Breeze Mode, Eco Mode, Sleep Mode, Reverse Mode, Wellness, AC Mix, Speed Adjust, 2h/6h Timer | ✅ Captured (Super Q Series) |
+| **Orient** | BLDC Remote | 5 Speeds (1–5) | LED Light, Speed Adjust, Timer (2h, 4h, 6h) | ⚠️ App Database (Unverified on hardware) |
+| **Activa** | BLDC Remote | 6 Speeds (1–6) | Nature Mode, Smart Mode, LED Light, Reverse Mode, Timer (2h, 4h, 8h) | ⚠️ App Database (Unverified on hardware) |
+| **Goldmedal** | BLDC Remote | 5 Speeds (1–5) | Sleep Mode, LED Light, Timer (1h, 2h, 3h, 6h) | ⚠️ App Database (Unverified on hardware) |
 
 > [!NOTE]
-> Models not listed in this table are not blocked. Any ceiling fan utilizing the same brand remote protocol will function normally. The table above lists physically tested units, not a hard compatibility limit.
+> Only **Atomberg** and **Superfan** codes were captured from physical remotes (and cross-checked against hardware). **Orient**, **Activa**, and **Goldmedal** codes come from an app database and have not been confirmed on physical hardware yet; community test feedback is welcome.
 
 ---
 
@@ -198,11 +198,11 @@ logger:
     custom_components.superfan_ir: debug
 ```
 
-### 2. Changing Remote Model or IR Blaster (Reconfigure Flow)
-To update the fan brand, remote protocol model, or transmitter entity without removing the device:
+### 2. Changing Name, Remote Model, or IR Format (Reconfigure Flow)
+To update the fan name, brand/remote model, or IR encoding format without removing the device:
 1. Go to **Settings → Devices & Services → Indian BLDC Fan IR**.
 2. Click the top-right menu (**⋮**) on your fan device card → **Reconfigure**.
-3. Select your updated brand, remote profile, or target IR transmitter entity and submit. All existing entity IDs, Lovelace cards, and automations are retained.
+3. Select your updated name, brand/remote model, or IR format and submit. All existing entity IDs, Lovelace cards, and automations are retained. To change the IR transmitter entity, use **Configure** (options flow).
 
 ### 3. IR Blaster Troubleshooting
 * **Transmitter Line-of-Sight**: Verify your IR blaster LED has an unobstructed line of sight to the fan motor housing or canopy sensor dome.

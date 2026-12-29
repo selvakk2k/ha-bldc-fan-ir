@@ -21,12 +21,12 @@ $$\text{32-bit NEC Frame} = [\text{Address (16-bit)}] + [\text{Command (8-bit)}]
 
 | Brand / Model Identifier | 16-Bit Address | Capture / Verification Provenance | Status |
 | :--- | :--- | :--- | :--- |
-| **Superfan (T12/6 Series)** | `0x00DF` | Physical Remote Tuya IR Hub `remote.learn_command` Capture | Hardware Verified |
-| **Superfan (T10 Series)** | `0x00DF` | Tuya Database Grab, Cross-Checked against Hardware-Verified T12/6 Protocol | Verified |
-| **Atomberg (Renesa, Efficio, Studio, Aris)** | `0x00F3` | SmartIR 1160/1170 Captures & Inverted-NEC Cross-Check | SmartIR-Sourced |
-| **Activa (Gracia, Energia, Apsara Series)** | `0x5AA5` | App-Sourced Database Cross-Checked against NEC Specs | Verified |
-| **Orient Electric (I-Tome, Aeroslim, Wendy)** | `0x6B94` | App-Sourced Database Cross-Checked against NEC Specs | Verified |
-| **Goldmedal (Opus Prime, Winzo, Spacio)** | `0x5A95` | App-Sourced Database Cross-Checked against NEC Specs | Verified |
+| **Superfan (T12/6 Series)** | `0x00DF` | Physical Remote Tuya IR Hub Capture | Hardware Verified (Captured) |
+| **Superfan (T10 Series)** | `0x00DF` | Cross-Checked against Physical T12/6 Capture | Captured / Cross-Checked |
+| **Atomberg (Renesa, Efficio, Studio, Aris)** | `0x00F3` | Physical Remote Capture & SmartIR 1160/1170 Cross-Check | Hardware Verified (Captured) |
+| **Activa (Gracia, Energia, Apsara Series)** | `0x5AA5` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
+| **Orient Electric (I-Tome, Aeroslim, Wendy)** | `0x6B94` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
+| **Goldmedal (Opus Prime, Winzo, Spacio)** | `0x5A95` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
 
 ---
 
@@ -44,12 +44,13 @@ $$\text{32-bit NEC Frame} = [\text{Address (16-bit)}] + [\text{Command (8-bit)}]
 | **Speed 3 / Medium** | `0x95` | `0x00DF956A` |
 | **Speed 4** | `0x9A` | `0x00DF9A65` |
 | **Speed 5 / High** | `0x96` | `0x00DF9669` |
-| **Breeze Mode** | `0x9C` | `0x00DF9C63` |
 | **2-Hour Timer** | `0x9F` | `0x00DF9F60` |
-| **6-Hour Timer** | `0x9E` | `0x00DF9E61` |
-| **Reverse Direction** | `0x91` | `0x00DF916E` |
-| **Wellness Mode** | `0x92` | `0x00DF926D` |
-| **AC Mix** | `0x97` | `0x00DF9768` |
+| **6-Hour Timer** | `0x9B` | `0x00DF9B64` |
+| **Breeze Mode** | `0x9E` | `0x00DF9E61` |
+| **Speed Adjust** | `0x9C` | `0x00DF9C63` |
+| **Wellness Mode** | `0x91` | `0x00DF916E` |
+| **Reverse Mode** | `0x8C` | `0x00DF8C73` |
+| **AC Mix** | `0x8D` | `0x00DF8D72` |
 
 ### Atomberg (Renesa, Efficio, Studio, Aris) — Address `0x00F3`
 Frame format: `[0x00, 0xF3, ~Cmd, Cmd]`
@@ -66,34 +67,53 @@ Frame format: `[0x00, 0xF3, ~Cmd, Cmd]`
 | **Timer** | `0x69` | `0x00F39669` |
 | **LED Light** | `0x68` | `0x00F39768` |
 
-### Activa (Gracia / Energia) — Address `0x5AA5`
-| Action / Speed | Command Byte | NEC 32-bit Hex Code |
+### Activa (Gracia / Energia) — Address `0x5AA5` *(App Database — Unverified)*
+| Action / Speed | Command Byte | NEC 32-bit Wire Hex |
 | :--- | :--- | :--- |
-| **Power Toggle** | `0x01` | `0x5AA501FE` |
-| **Speed 1..6** | `0x02` .. `0x07` | `0x5AA502FD` .. `0x5AA507F8` |
-| **Nature Mode** | `0x08` | `0x5AA508F7` |
-| **Smart Mode** | `0x09` | `0x5AA509F6` |
-| **LED Light** | `0x0A` | `0x5AA50AF5` |
-| **Timer 2h / 4h / 8h** | `0x0C` / `0x0D` / `0x0E` | `0x5AA50CF3` / `0x5AA50DF2` / `0x5AA50EF1` |
-| **Reverse** | `0x0F` | `0x5AA50FF0` |
+| **Power Toggle** | `0xEA` | `0x5AA5EA15` |
+| **Speed 1** | `0x4A` | `0x5AA54AB5` |
+| **Speed 2** | `0xCA` | `0x5AA5CA35` |
+| **Speed 3** | `0x00` | `0x5AA500FF` |
+| **Speed 4** | `0xBA` | `0x5AA5BA45` |
+| **Speed 5** | `0x18` | `0x5AA518E7` |
+| **Speed 6** | `0xD8` | `0x5AA5D827` |
+| **Boost** | `0x62` | `0x5AA5629D` |
+| **Nature Mode** | `0x98` | `0x5AA59867` |
+| **Smart Mode** | `0xF8` | `0x5AA5F807` |
+| **LED Light** | `0x38` | `0x5AA538C7` |
+| **Reverse Mode** | `0x48` | `0x5AA548B7` |
+| **Timer 2h / 4h / 8h** | `0x78` / `0xF2` / `0x32` | `0x5AA57887` / `0x5AA5F20D` / `0x5AA532CD` |
+| **Timer Off** | `0xB8` | `0x5AA5B847` |
 
-### Orient Electric (I-Tome / Aeroslim) — Address `0x6B94`
-| Action / Speed | Command Byte | NEC 32-bit Hex Code |
+### Orient Electric (I-Tome / Aeroslim) — Address `0x6B94` *(App Database — Unverified)*
+| Action / Speed | Command Byte | NEC 32-bit Wire Hex |
 | :--- | :--- | :--- |
-| **Power On** | `0x01` | `0x6B9401FE` |
-| **Power Off** | `0x02` | `0x6B9402FD` |
-| **Speed 1..5** | `0x03` .. `0x07` | `0x6B9403FC` .. `0x6B9407F8` |
-| **Timer 2h / 4h / 6h** | `0x08` / `0x09` / `0x0A` | `0x6B9408F7` / `0x6B9409F6` / `0x6B940AF5` |
-| **LED Light** | `0x0B` | `0x6B940BF4` |
+| **Power Off** | `0x52` | `0x6B9452AD` |
+| **Power On** | `0xAA` | `0x6B94AA55` |
+| **Speed 1** | `0x7A` | `0x6B947A85` |
+| **Speed 2** | `0xFA` | `0x6B94FA05` |
+| **Speed 3** | `0x3A` | `0x6B943AC5` |
+| **Speed 4** | `0xBA` | `0x6B94BA45` |
+| **Speed 5** | `0x4A` | `0x6B944AB5` |
+| **Boost** | `0xF2` | `0x6B94F20D` |
+| **Speed Adjust** | `0x9A` | `0x6B949A65` |
+| **LED Light** | `0x92` | `0x6B94926D` |
+| **Timer 2h / 4h / 6h** | `0x2A` / `0x32` / `0xD2` | `0x6B942AD5` / `0x6B9432CD` / `0x6B94D22D` |
 
-### Goldmedal (Opus / Winzo) — Address `0x5A95`
-| Action / Speed | Command Byte | NEC 32-bit Hex Code |
+### Goldmedal (Opus / Winzo) — Address `0x5A95` *(App Database — Unverified)*
+| Action / Speed | Command Byte | NEC 32-bit Wire Hex |
 | :--- | :--- | :--- |
-| **Power Toggle** | `0x01` | `0x5A9501FE` |
-| **Speed 1..5** | `0x02` .. `0x06` | `0x5A9502FD` .. `0x5A9506F9` |
-| **Sleep Mode** | `0x07` | `0x5A9507F8` |
-| **Timer 1h / 2h / 3h / 6h**| `0x08` / `0x09` / `0x0A` / `0x0B` | `0x5A9508F7` .. `0x5A950BF4` |
-| **LED Light** | `0x0C` | `0x5A950CF3` |
+| **Power Toggle** | `0x33` | `0x5A9533CC` |
+| **Speed 1** | `0xB3` | `0x5A95B34C` |
+| **Speed 2** | `0x8B` | `0x5A958B74` |
+| **Speed 3** | `0x53` | `0x5A9553AC` |
+| **Speed 4** | `0x0B` | `0x5A950BF4` |
+| **Speed 5** | `0x93` | `0x5A95936C` |
+| **Boost** | `0x4B` | `0x5A954BB4` |
+| **Sleep Mode** | `0xAB` | `0x5A95AB54` |
+| **LED Light** | `0xD3` | `0x5A95D32C` |
+| **Timer 1h / 2h / 3h / 6h** | `0x2B` / `0xFB` / `0x3B` / `0x13` | `0x5A952BD4` / `0x5A95FB04` / `0x5A953BC4` / `0x5A9513EC` |
+| **Timer Off** | `0x6B` | `0x5A956B94` |
 
 ---
 

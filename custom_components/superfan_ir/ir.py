@@ -1,11 +1,12 @@
 """Multi-Brand 32-Bit NEC Infrared Protocol Engine for Indian BLDC Ceiling Fans.
 
 Supported 38kHz NEC Carrier Protocols:
-- Superfan (T10 & T12/6): 16-bit address 0x00DF (Hardware-Verified)
-- Atomberg (Renesa, Efficio, Aris, Studio): 16-bit address 0x00F3 (SmartIR-Sourced)
-- Activa (Gracia, Energia, Apsara Series): 16-bit address 0x5AA5 (App/Vendor-Sourced)
-- Orient Electric (I-Tome, Aeroslim, Wendy, Ecotech): 16-bit address 0x6B94 (App/Vendor-Sourced)
-- Goldmedal (Opus Prime, Winzo, Spacio, Aura Lux): 16-bit address 0x5A95 (App/Vendor-Sourced)
+- Superfan (T12/6): 16-bit address 0x00DF (Hardware-Verified, Physical Remote Capture)
+- Superfan (T10): 16-bit address 0x00DF (App Database, Cross-Checked with T12/6 Capture)
+- Atomberg (Renesa, Efficio, Aris, Studio): 16-bit address 0x00F3 (Captured / SmartIR-Sourced)
+- Activa (Gracia, Energia, Apsara Series): 16-bit address 0x5AA5 (App Database, Unverified on Hardware)
+- Orient Electric (I-Tome, Aeroslim, Wendy, Ecotech): 16-bit address 0x6B94 (App Database, Unverified on Hardware)
+- Goldmedal (Opus Prime, Winzo, Spacio, Aura Lux): 16-bit address 0x5A95 (App Database, Unverified on Hardware)
 
 Transports Supported:
 - Home Assistant Native Infrared (Raw duration microsecond arrays via infrared.*)
@@ -114,7 +115,7 @@ ATOMBERG_BYTE_TO_COMMAND: dict[int, str] = {
     0x68: "LED Light",
 }
 
-# 3. Activa Command Bytes (Hardware verified 0x5AA5)
+# 3. Activa Command Bytes (App database, unverified on hardware: 0x5AA5)
 ACTIVA_COMMAND_BYTES: dict[str, int] = {
     "Power": 0xEA,
     "1": 0x4A,
@@ -153,7 +154,7 @@ ACTIVA_BYTE_TO_COMMAND: dict[int, str] = {
     0xB8: "Timer Off",
 }
 
-# 4. Orient Command Bytes (Hardware verified 0x6B94)
+# 4. Orient Command Bytes (App database, unverified on hardware: 0x6B94)
 ORIENT_COMMAND_BYTES: dict[str, int] = {
     "Power": 0x52,
     "Power Off": 0x52,
@@ -187,7 +188,7 @@ ORIENT_BYTE_TO_COMMAND: dict[int, str] = {
     0xD2: "Timer 6 Hours",
 }
 
-# 5. Goldmedal Command Bytes (Hardware verified 0x5A95)
+# 5. Goldmedal Command Bytes (App database, unverified on hardware: 0x5A95)
 GOLDMEDAL_COMMAND_BYTES: dict[str, int] = {
     "Power": 0x33,
     "1": 0xB3,
@@ -265,6 +266,49 @@ class SuperfanNEC:
         if command_name not in SUPERFAN_COMMAND_BYTES:
             raise ValueError(f"Unknown Superfan command: {command_name}")
         return SUPERFAN_COMMAND_BYTES[command_name]
+
+    @classmethod
+    def decode_raw_timings(cls, timings: list[int | float]) -> tuple[int, int] | None:
+        """Decode a 38kHz NEC raw microsecond timing list into (address, command)."""
+        if not timings or len(timings) < 66:
+            return None
+
+        vals = [abs(float(t)) for t in timings]
+        # Locate NEC header mark (~9000us) followed by header space (~4500us)
+        start_idx = None
+        for i in range(len(vals) - 65):
+            if 7500 <= vals[i] <= 10500 and 3500 <= vals[i + 1] <= 5500:
+                start_idx = i + 2
+                break
+        if start_idx is None:
+            return None
+
+        raw_bytes: list[int] = []
+        idx = start_idx
+        for _byte in range(4):
+            val = 0
+            for bit in range(8):
+                if idx + 1 >= len(vals):
+                    return None
+                mark = vals[idx]
+                space = vals[idx + 1]
+                if not (300 <= mark <= 900):
+                    return None
+                if 1100 <= space <= 2200:
+                    val |= 1 << bit
+                elif not (250 <= space <= 900):
+                    return None
+                idx += 2
+            raw_bytes.append(val)
+
+        b0, b1, b2, b3 = raw_bytes
+        addr = (b0 << 8) | b1
+        # Atomberg uses [0x00, 0xF3, ~cmd, cmd] while other brands use [addr_hi, addr_lo, cmd, ~cmd]
+        if addr == ATOMBERG_ADDRESS and ((~b2) & 0xFF) == b3:
+            return (addr, b3)
+        if ((~b2) & 0xFF) == b3:
+            return (addr, b2)
+        return None
 
     @classmethod
     def get_bytes_to_send(cls, command_name: str, model: str | None = None) -> list[int]:

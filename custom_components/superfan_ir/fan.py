@@ -7,10 +7,13 @@ import logging
 import time
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -145,6 +148,18 @@ async def async_setup_entry(
             CONF_BOOT_DELAY,
             entry.data.get(CONF_BOOT_DELAY, DEFAULT_BOOT_DELAY),
         )
+    )
+
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(
+        "speed_adjust",
+        {},
+        "async_speed_adjust",
+    )
+    platform.async_register_entity_service(
+        "set_timer",
+        {vol.Required("duration"): vol.All(vol.Coerce(int), vol.Range(min=1, max=8))},
+        "async_set_timer",
     )
 
     async_add_entities([
@@ -356,11 +371,28 @@ class SuperfanEntity(FanEntity, RestoreEntity):
             )
 
         if self._receiver_id:
-            self.async_on_remove(
-                async_track_state_change_event(
-                    self.hass, [self._receiver_id], self._async_receiver_event
+            if self._receiver_id.startswith("infrared."):
+                try:
+                    from homeassistant.components.infrared import async_subscribe_receiver
+
+                    self.async_on_remove(
+                        async_subscribe_receiver(
+                            self.hass,
+                            self._receiver_id,
+                            self._async_ir_receiver_signal,
+                        )
+                    )
+                except (ImportError, AttributeError) as err:
+                    _LOGGER.warning(
+                        "Native infrared receiver subscription unavailable for %s: %s",
+                        self._receiver_id,
+                        err,
+                    )
+            else:
+                _LOGGER.debug(
+                    "IR receiver %s is not an infrared entity; skipping live signal subscription",
+                    self._receiver_id,
                 )
-            )
 
         if self._availability_entity_id:
             self.async_on_remove(
@@ -402,27 +434,36 @@ class SuperfanEntity(FanEntity, RestoreEntity):
 
         self.async_write_ha_state()
 
-    async def _async_receiver_event(self, event: Event) -> None:
-        """Decode incoming IR signal from receiver entity."""
-        new_state = event.data.get("new_state")
-        if new_state is None or new_state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-            return
+    @callback
+    def _async_ir_receiver_signal(self, command: Any) -> bool:
+        """Decode incoming raw IR command from infrared.async_subscribe_receiver."""
+        timings = None
+        if hasattr(command, "get_raw_timings"):
+            timings = command.get_raw_timings()
+        elif hasattr(command, "raw_timings"):
+            timings = command.raw_timings
+        elif hasattr(command, "timings"):
+            timings = command.timings
+        elif isinstance(command, (list, tuple)):
+            timings = list(command)
 
-        raw_val = new_state.state.strip()
+        if not timings:
+            return False
+
+        decoded = SuperfanNEC.decode_raw_timings(list(timings))
+        if not decoded:
+            return False
+
+        addr, cmd = decoded
+        return self._apply_decoded_nec(addr, cmd)
+
+    @callback
+    def _apply_decoded_nec(self, addr: int, cmd: int) -> bool:
+        """Apply a decoded NEC (address, command) pair to entity state."""
         try:
-            if raw_val.startswith("0x") and len(raw_val) >= 8:
-                nec_val = int(raw_val, 16)
-                addr = (nec_val >> 16) & 0xFFFF
-                cmd = (nec_val >> 8) & 0xFF
-            elif raw_val.startswith("0x"):
-                addr = SuperfanNEC.get_address(self._model)
-                cmd = int(raw_val, 16)
-            else:
-                return
-
             action = SuperfanNEC.decode_nec(addr, cmd)
             if not action:
-                return
+                return False
 
             _LOGGER.debug("Physical IR remote pressed for %s: %s", self._model, action)
             self._notify_control_source("IR Remote")
@@ -457,8 +498,10 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 self._attr_percentage = None
 
             self.async_write_ha_state()
+            return True
         except Exception as err:
-            _LOGGER.debug("Error processing IR receiver signal '%s': %s", raw_val, err)
+            _LOGGER.debug("Error processing IR receiver signal (addr=0x%04X, cmd=0x%02X): %s", addr, cmd, err)
+            return False
 
     async def _async_trigger_reconnect_resync(self) -> None:
         """Resync pending state to blaster upon reconnection."""
