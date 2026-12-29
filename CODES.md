@@ -48,6 +48,7 @@ $$\text{32-bit NEC Frame} = [\text{Address (16-bit)}] + [\text{Command (8-bit)}]
 | **Wellness Mode** | `0x91` | `0x00DF916E` |
 | **Reverse Mode** | `0x8C` | `0x00DF8C73` |
 | **AC Mix** | `0x8D` | `0x00DF8D72` |
+| **Eco Mode** *(T12/6)* | `0x8E` | `0x00DF8E71` |
 
 ### Atomberg (Renesa, Efficio, Studio, Aris) — Address `0x00F3`
 Frame format: `[0x00, 0xF3, ~Cmd, Cmd]`
@@ -61,7 +62,7 @@ Frame format: `[0x00, 0xF3, ~Cmd, Cmd]`
 | **Speed 5** | `0x77` | `0x00F38877` |
 | **Boost / Speed 6** | `0x70` | `0x00F38F70` |
 | **Sleep Mode** | `0x71` | `0x00F38E71` |
-| **Timer** | `0x69` | `0x00F39669` |
+| **Timer** *(cycles 1h → 2h → 3h → 6h → Off)* | `0x69` | `0x00F39669` |
 | **LED Light** | `0x68` | `0x00F39768` |
 
 ---

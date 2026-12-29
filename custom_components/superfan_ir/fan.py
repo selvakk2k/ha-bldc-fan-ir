@@ -69,6 +69,7 @@ SUPERFAN_T10_PRESET_MODES = [
 
 SUPERFAN_T12_6_PRESET_MODES = [
     "Breeze Mode",
+    "Eco Mode",
     "Reverse Mode",
     "Wellness Mode",
     "AC Mix",

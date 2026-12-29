@@ -54,6 +54,7 @@ SUPERFAN_COMMAND_BYTES: dict[str, int] = {
     "Wellness Mode": 0x91,
     "Reverse Mode": 0x8C,
     "AC Mix": 0x8D,
+    "Eco Mode": 0x8E,
 }
 
 SUPERFAN_BYTE_TO_COMMAND: dict[int, str] = {
@@ -70,6 +71,7 @@ SUPERFAN_BYTE_TO_COMMAND: dict[int, str] = {
     0x91: "Wellness Mode",
     0x8C: "Reverse Mode",
     0x8D: "AC Mix",
+    0x8E: "Eco Mode",
 }
 
 # 2. Atomberg Command Bytes (Hardware verified)
