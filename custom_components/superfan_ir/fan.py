@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.exceptions import ConfigEntryError, HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import (
     BACKEND_INFRARED,
@@ -40,7 +40,6 @@ from .const import (
     IR_FORMAT_TASMOTA,
     IR_FORMAT_TUYA,
     MODEL_ATOMBERG,
-    MODEL_OPTIONS,
     MODEL_T10,
     MODEL_T12_6,
     NON_RESYNCABLE_ACTIONS,
@@ -96,11 +95,6 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Fan from a config entry."""
     fan_model = entry.options.get(CONF_FAN_MODEL, entry.data.get(CONF_FAN_MODEL, MODEL_T10))
-    if fan_model not in MODEL_OPTIONS:
-        raise ConfigEntryError(
-            f"Fan model '{fan_model}' is no longer supported in this release. "
-            "Remove this entry or select a supported model (Atomberg, Superfan T10, or Superfan T12/6)."
-        )
     ir_format = entry.options.get(CONF_IR_FORMAT, entry.data.get(CONF_IR_FORMAT))
     if not ir_format:
         old_backend = entry.data.get(CONF_BACKEND)
@@ -492,11 +486,11 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 self._attr_preset_mode = None
                 self._last_preset_mode = None
             elif action in self._attr_preset_modes:
-                self._attr_is_on = True
-                self._attr_preset_mode = action
                 if action in RESUMABLE_PRESET_MODES:
+                    self._attr_is_on = True
+                    self._attr_preset_mode = action
                     self._last_preset_mode = action
-                self._attr_percentage = None
+                    self._attr_percentage = None
 
             self.async_write_ha_state()
             return True
@@ -1028,11 +1022,11 @@ class SuperfanEntity(FanEntity, RestoreEntity):
         if not await self._send_ir_command(preset_mode):
             return
 
-        self._attr_is_on = True
-        self._attr_preset_mode = preset_mode
         if preset_mode in RESUMABLE_PRESET_MODES:
+            self._attr_is_on = True
+            self._attr_preset_mode = preset_mode
             self._last_preset_mode = preset_mode
-        self._attr_percentage = None
+            self._attr_percentage = None
         self.async_write_ha_state()
 
     async def async_speed_adjust(self) -> None:

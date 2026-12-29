@@ -5,7 +5,9 @@ from typing import Any, Callable
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import CONF_AVAILABILITY_TOPIC, DOMAIN
+from homeassistant.exceptions import ConfigEntryError
+
+from .const import CONF_AVAILABILITY_TOPIC, CONF_FAN_MODEL, DOMAIN, MODEL_OPTIONS, MODEL_T10
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +54,13 @@ class SuperfanEntryData:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Superfan IR from a config entry."""
+    fan_model = entry.options.get(CONF_FAN_MODEL, entry.data.get(CONF_FAN_MODEL, MODEL_T10))
+    if fan_model not in MODEL_OPTIONS:
+        raise ConfigEntryError(
+            f"Fan model '{fan_model}' is no longer supported in this release. "
+            "Remove this entry or select a supported model (Atomberg, Superfan T10, or Superfan T12/6)."
+        )
+
     hass.data.setdefault(DOMAIN, {})
     entry_data = SuperfanEntryData(entry)
     try:
