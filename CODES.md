@@ -21,12 +21,12 @@ $$\text{32-bit NEC Frame} = [\text{Address (16-bit)}] + [\text{Command (8-bit)}]
 
 | Brand / Model Identifier | 16-Bit Address | Capture / Verification Provenance | Status |
 | :--- | :--- | :--- | :--- |
-| **Superfan (T12/6 Series)** | `0x00DF` | Physical Remote Tuya IR Hub Capture | Hardware Verified (Captured) |
-| **Superfan (T10 Series)** | `0x00DF` | Cross-Checked against Physical T12/6 Capture | Captured / Cross-Checked |
+| **Superfan (T12/6 Series)** | `0x00DF` | Physical Remote Capture | Hardware Verified (Captured) |
+| **Superfan (T10 Series)** | `0x00DF` | Physical Remote Capture (ESPHome IR Receiver — all 10 buttons verified) | Hardware Verified (Captured) |
 | **Atomberg (Renesa, Efficio, Studio, Aris)** | `0x00F3` | Physical Remote Capture & SmartIR 1160/1170 Cross-Check | Hardware Verified (Captured) |
-| **Activa (Gracia, Energia, Apsara Series)** | `0x5AA5` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
-| **Orient Electric (I-Tome, Aeroslim, Wendy)** | `0x6B94` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
-| **Goldmedal (Opus Prime, Winzo, Spacio)** | `0x5A95` | App Database (Unverified on Physical Hardware) | App-Sourced (Unverified) |
+| **Activa (Gracia, Energia, Apsara Series)** | `0x5AA5` | Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) Database (Unverified on Hardware) | App-Sourced (Unverified) |
+| **Orient Electric (I-Tome, Aeroslim, Wendy)** | `0x6B94` | Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) Database (Unverified on Hardware) | App-Sourced (Unverified) |
+| **Goldmedal (Opus Prime, Winzo, Spacio)** | `0x5A95` | Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) Database (Unverified on Hardware) | App-Sourced (Unverified) |
 
 ---
 

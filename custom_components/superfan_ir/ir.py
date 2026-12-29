@@ -1,12 +1,11 @@
 """Multi-Brand 32-Bit NEC Infrared Protocol Engine for Indian BLDC Ceiling Fans.
 
 Supported 38kHz NEC Carrier Protocols:
-- Superfan (T12/6): 16-bit address 0x00DF (Hardware-Verified, Physical Remote Capture)
-- Superfan (T10): 16-bit address 0x00DF (App Database, Cross-Checked with T12/6 Capture)
+- Superfan (T12/6 & T10): 16-bit address 0x00DF (Hardware-Verified, Physical Remote Capture)
 - Atomberg (Renesa, Efficio, Aris, Studio): 16-bit address 0x00F3 (Captured / SmartIR-Sourced)
-- Activa (Gracia, Energia, Apsara Series): 16-bit address 0x5AA5 (App Database, Unverified on Hardware)
-- Orient Electric (I-Tome, Aeroslim, Wendy, Ecotech): 16-bit address 0x6B94 (App Database, Unverified on Hardware)
-- Goldmedal (Opus Prime, Winzo, Spacio, Aura Lux): 16-bit address 0x5A95 (App Database, Unverified on Hardware)
+- Activa (Gracia, Energia, Apsara Series): 16-bit address 0x5AA5 (The RMP Apps Database, Unverified on Hardware)
+- Orient Electric (I-Tome, Aeroslim, Wendy, Ecotech): 16-bit address 0x6B94 (The RMP Apps Database, Unverified on Hardware)
+- Goldmedal (Opus Prime, Winzo, Spacio, Aura Lux): 16-bit address 0x5A95 (The RMP Apps Database, Unverified on Hardware)
 
 Transports Supported:
 - Home Assistant Native Infrared (Raw duration microsecond arrays via infrared.*)
@@ -292,11 +291,11 @@ class SuperfanNEC:
                     return None
                 mark = vals[idx]
                 space = vals[idx + 1]
-                if not (300 <= mark <= 900):
+                if not (200 <= mark <= 1000):
                     return None
-                if 1100 <= space <= 2200:
+                if 1100 <= space <= 2400:
                     val |= 1 << bit
-                elif not (250 <= space <= 900):
+                elif not (200 <= space <= 1000):
                     return None
                 idx += 2
             raw_bytes.append(val)

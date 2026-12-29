@@ -70,14 +70,14 @@ During setup, select the remote model mapping matching your physical ceiling fan
 | Brand / Family | Remote Model | Speed Levels | Presets & Capabilities | Verification Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Atomberg** | Standard BLDC Remote | 6 Speeds (1–6) | Sleep Mode, Timer, LED Light | ✅ Captured (Renesa, Efficio, Aris, Studio, Erica) |
-| **Superfan** | T10 Remote | 5 Speeds (1–5) | Breeze Mode, Eco Mode, Sleep Mode, 2h/6h Timer | Cross-checked with T12/6 capture (Super X, A, V, J, P, Visree T6/P6) |
+| **Superfan** | T10 Remote | 5 Speeds (1–5) | Breeze Mode, Eco Mode, Sleep Mode, Speed Adjust, 2h/6h Timer | ✅ Captured (Super X, A, V, J, P, Visree T6/P6) |
 | **Superfan** | T12/6 Remote | 3 Speeds (Low, Med, High) | Breeze Mode, Eco Mode, Sleep Mode, Reverse Mode, Wellness, AC Mix, Speed Adjust, 2h/6h Timer | ✅ Captured (Super Q Series) |
-| **Orient** | BLDC Remote | 5 Speeds (1–5) | LED Light, Speed Adjust, Timer (2h, 4h, 6h) | ⚠️ App Database (Unverified on hardware) |
-| **Activa** | BLDC Remote | 6 Speeds (1–6) | Nature Mode, Smart Mode, LED Light, Reverse Mode, Timer (2h, 4h, 8h) | ⚠️ App Database (Unverified on hardware) |
-| **Goldmedal** | BLDC Remote | 5 Speeds (1–5) | Sleep Mode, LED Light, Timer (1h, 2h, 3h, 6h) | ⚠️ App Database (Unverified on hardware) |
+| **Orient** | BLDC Remote | 5 Speeds (1–5) | LED Light, Speed Adjust, Timer (2h, 4h, 6h) | ⚠️ Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) (Unverified on hardware) |
+| **Activa** | BLDC Remote | 6 Speeds (1–6) | Nature Mode, Smart Mode, LED Light, Reverse Mode, Timer (2h, 4h, 8h) | ⚠️ Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) (Unverified on hardware) |
+| **Goldmedal** | BLDC Remote | 5 Speeds (1–5) | Sleep Mode, LED Light, Timer (1h, 2h, 3h, 6h) | ⚠️ Extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) (Unverified on hardware) |
 
 > [!NOTE]
-> Only **Atomberg** and **Superfan** codes were captured from physical remotes (and cross-checked against hardware). **Orient**, **Activa**, and **Goldmedal** codes come from an app database and have not been confirmed on physical hardware yet; community test feedback is welcome.
+> **Atomberg** and **Superfan** (T10 & T12/6) codes were captured directly from physical remotes. **Orient**, **Activa**, and **Goldmedal** codes were extracted from [The RMP Apps](https://play.google.com/store/apps/dev?id=7291630079473264492&hl=en_IN) database and have not been confirmed on physical hardware yet; community test feedback is welcome.
 
 ---
 
