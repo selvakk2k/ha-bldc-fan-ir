@@ -233,6 +233,8 @@ class SuperfanEntity(FanEntity, RestoreEntity):
         self._switch_turned_on_time: float = 0.0
         self._target_power_switch_state: str | None = None
         self._last_command_time: float = 0.0
+        self._last_sent_cmd_byte: int | None = None
+        self._last_sent_time: float = 0.0
         self._last_command_source: str = "Init"
         self._last_requested_action: str | None = None
         self._is_esphome: bool = False
@@ -456,6 +458,17 @@ class SuperfanEntity(FanEntity, RestoreEntity):
         try:
             action = SuperfanNEC.decode_nec(addr, cmd, model=self._model)
             if not action:
+                return False
+
+            if (
+                self._last_sent_cmd_byte == cmd
+                and (time.monotonic() - self._last_sent_time) < 1.0
+            ):
+                _LOGGER.debug(
+                    "Ignoring echoed IR signal for %s (cmd=0x%02X within 1.0s of transmit)",
+                    self._model,
+                    cmd,
+                )
                 return False
 
             _LOGGER.debug("Physical IR remote pressed for %s: %s", self._model, action)
@@ -719,6 +732,8 @@ class SuperfanEntity(FanEntity, RestoreEntity):
             fmt = self._ir_format
             addr = SuperfanNEC.get_address(self._model)
             cmd_byte = SuperfanNEC.get_command_byte(code_key, self._model)
+            self._last_sent_cmd_byte = cmd_byte
+            self._last_sent_time = time.monotonic()
             _LOGGER.info(
                 "[Superfan IR] Dispatching '%s' for model '%s' (Addr=0x%04X, Cmd=0x%02X) via %s (Format=%s)",
                 code_key,
