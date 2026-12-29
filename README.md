@@ -69,7 +69,7 @@ During setup, select the remote model mapping matching your physical ceiling fan
 
 | Brand / Family | Remote Model | Speed Levels | Presets & Capabilities | Verification Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Atomberg** | Standard BLDC Remote | 6 Speeds (1–6) | Sleep Mode, Timer (single button cycles 1h → 2h → 3h → 6h → Off), LED Light | ✅ Captured (Renesa, Efficio, Aris, Studio, Erica) |
+| **Atomberg** | Standard BLDC Remote | 6 Speeds (1–6) | Sleep Mode, Timer (single button cycles durations; varies by model — check fan LED blinks), LED Light | ✅ Captured (Renesa, Efficio, Aris, Studio, Erica) |
 | **Superfan** | T10 Remote | 5 Speeds (1–5) | Breeze Mode, Speed Adjust, 2h/6h Timer | ✅ Captured (Super X, A, V, J, P, Visree T6/P6) |
 | **Superfan** | T12/6 Remote | 3 Speeds (Low, Med, High) | Breeze Mode, Eco Mode, Reverse Mode, Wellness, AC Mix, Speed Adjust, 2h/6h Timer | ✅ Captured (Super Q Series) |
 
