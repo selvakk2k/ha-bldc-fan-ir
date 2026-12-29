@@ -17,14 +17,14 @@
 </p>
 <!-- ha-marketplace:exclude-end -->
 
-A Home Assistant custom integration for controlling Indian BLDC ceiling fans (Atomberg, Superfan, Orient, Activa, Goldmedal) via Infrared (IR) blasters. This integration provides native `fan` platform entities with accurate speed tiers, timer modes, smart power switch bindings, and multi-format blaster support.
+A Home Assistant custom integration for controlling Indian BLDC ceiling fans (Atomberg, Superfan) via Infrared (IR) blasters. This integration provides native `fan` platform entities with accurate speed tiers, timer modes, smart power switch bindings, and multi-format blaster support.
 
 > [!TIP]
 > A companion Lovelace dashboard card is available: **[bldc-fan-card](https://github.com/selvakk2k/bldc-fan-card)** (Indian BLDC Fan Card).
 
 > [!NOTE]
 > ### Upgrading from 1.x to 2.0
-> Upgrading requires zero configuration changes. The integration domain remains `superfan_ir`. All existing fan entities, speed presets, and automations continue working as before. Version 2.0 expands support to Atomberg, Orient, Activa, and Goldmedal ceiling fans, and adds dynamic multi-blaster dispatch (ESPHome, Broadlink, Tuya).
+> Upgrading requires zero configuration changes. The integration domain remains `superfan_ir`. All existing fan entities, speed presets, and automations continue working as before. Version 2.0 expands support to Atomberg ceiling fans and adds dynamic multi-blaster dispatch (ESPHome, Broadlink, Tuya).
 
 ---
 
@@ -74,7 +74,7 @@ During setup, select the remote model mapping matching your physical ceiling fan
 | **Superfan** | T12/6 Remote | 3 Speeds (Low, Med, High) | Breeze Mode, Eco Mode, Reverse Mode, Wellness, AC Mix, Speed Adjust, 2h/6h Timer | ✅ Captured (Super Q Series) |
 
 > [!NOTE]
-> Only hardware-captured **Atomberg** and **Superfan** (T10 & T12/6) remote protocols are included in this release. Support for Orient, Activa, and Goldmedal can be added back in a future release once confirmed on physical hardware.
+> Only hardware-captured **Atomberg** and **Superfan** (T10 & T12/6) remote protocols are included in the stable release. Experimental Orient, Activa, and Goldmedal codes are available for community testing in pre-release [`v2.1.0-alpha.1`](https://github.com/selvakk2k/ha-bldc-fan-ir/releases/tag/v2.1.0-alpha.1) and will be added to stable once confirmed on physical hardware.
 
 ---
 
@@ -130,7 +130,7 @@ The integration automatically generates and encodes signals for all supported bl
 2. Search for **Indian BLDC Fan IR**.
 3. In **Step 1: Indian BLDC Fan Setup (Optical IR)**:
    * **Fan Name**: Friendly name for this fan entity (e.g. *Living Room Fan*).
-   * **Fan Brand & Remote Model**: Select your fan brand and remote model (e.g. *Atomberg BLDC*, *Superfan T10*, *Orient BLDC*).
+   * **Fan Brand & Remote Model**: Select your fan brand and remote model (e.g. *Atomberg BLDC*, *Superfan T10*, *Superfan T12/6*).
    * **IR Format**: Select the signal encoding format expected by your blaster (`Auto-Detect`, `Home Assistant Infrared / ESPHome Raw`, `Broadlink Base64`, `Tuya Base64`, `Pronto Hex`, or `Tasmota / MQTT`).
 4. In **Step 2: Select IR Transmitter**:
    * **If using ESPHome / Broadlink / Tuya**: Select your `infrared.*` or `remote.*` blaster entity.

@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError, ServiceValidationError
 
 from .const import (
     BACKEND_INFRARED,
@@ -40,6 +40,7 @@ from .const import (
     IR_FORMAT_TASMOTA,
     IR_FORMAT_TUYA,
     MODEL_ATOMBERG,
+    MODEL_OPTIONS,
     MODEL_T10,
     MODEL_T12_6,
     NON_RESYNCABLE_ACTIONS,
@@ -78,6 +79,15 @@ SUPERFAN_T12_6_PRESET_MODES = [
     "6hr Timer",
 ]
 
+# Only remember presets that represent an active running fan mode (never toggles/timers)
+RESUMABLE_PRESET_MODES = frozenset({
+    "Breeze Mode",
+    "Eco Mode",
+    "Sleep Mode",
+    "Wellness Mode",
+    "AC Mix",
+})
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -86,6 +96,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Fan from a config entry."""
     fan_model = entry.options.get(CONF_FAN_MODEL, entry.data.get(CONF_FAN_MODEL, MODEL_T10))
+    if fan_model not in MODEL_OPTIONS:
+        raise ConfigEntryError(
+            f"Fan model '{fan_model}' is no longer supported in this release. "
+            "Remove this entry or select a supported model (Atomberg, Superfan T10, or Superfan T12/6)."
+        )
     ir_format = entry.options.get(CONF_IR_FORMAT, entry.data.get(CONF_IR_FORMAT))
     if not ir_format:
         old_backend = entry.data.get(CONF_BACKEND)
@@ -475,10 +490,12 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 self._attr_percentage = pct
                 self._last_percentage = pct
                 self._attr_preset_mode = None
+                self._last_preset_mode = None
             elif action in self._attr_preset_modes:
                 self._attr_is_on = True
                 self._attr_preset_mode = action
-                self._last_preset_mode = action
+                if action in RESUMABLE_PRESET_MODES:
+                    self._last_preset_mode = action
                 self._attr_percentage = None
 
             self.async_write_ha_state()
@@ -899,7 +916,11 @@ class SuperfanEntity(FanEntity, RestoreEntity):
         await self._ensure_power()
 
         if percentage is None and preset_mode is None:
-            if self._last_preset_mode and self._last_preset_mode in self._attr_preset_modes:
+            if (
+                self._last_preset_mode
+                and self._last_preset_mode in RESUMABLE_PRESET_MODES
+                and self._last_preset_mode in self._attr_preset_modes
+            ):
                 target_preset = self._last_preset_mode
                 self._last_command_source = "HA"
                 self._last_command_time = time.monotonic()
@@ -953,6 +974,9 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 _LOGGER.error("Failed to turn off power switch %s: %s", self._power_switch, err)
                 return
         else:
+            if not self._attr_is_on:
+                _LOGGER.debug("Fan is already off; skipping Power toggle IR command")
+                return
             cmd = "Power"
             if cmd not in NON_RESYNCABLE_ACTIONS:
                 self._last_requested_action = cmd
@@ -1006,7 +1030,8 @@ class SuperfanEntity(FanEntity, RestoreEntity):
 
         self._attr_is_on = True
         self._attr_preset_mode = preset_mode
-        self._last_preset_mode = preset_mode
+        if preset_mode in RESUMABLE_PRESET_MODES:
+            self._last_preset_mode = preset_mode
         self._attr_percentage = None
         self.async_write_ha_state()
 
