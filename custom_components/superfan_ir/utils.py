@@ -1,12 +1,7 @@
 import logging
 from typing import Any
 
-from .const import (
-    MODEL_ACTIVA,
-    MODEL_ATOMBERG,
-    MODEL_GOLDMEDAL,
-    MODEL_ORIENT,
-)
+from .const import MODEL_ATOMBERG
 
 try:
     from infrared_protocols.commands import Command  # type: ignore[import-not-found, import-untyped]
@@ -40,12 +35,6 @@ def get_manufacturer(model: str) -> str:
     """Return the manufacturer / brand name for a given fan model."""
     if model == MODEL_ATOMBERG:
         return "Atomberg"
-    if model == MODEL_ACTIVA:
-        return "Activa Appliances"
-    if model == MODEL_ORIENT:
-        return "Orient Electric"
-    if model == MODEL_GOLDMEDAL:
-        return "Goldmedal Electricals"
     return "Versa Drives (Superfan)"
 
 

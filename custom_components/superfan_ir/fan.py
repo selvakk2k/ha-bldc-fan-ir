@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import (
     BACKEND_INFRARED,
@@ -39,10 +39,7 @@ from .const import (
     IR_FORMAT_RAW,
     IR_FORMAT_TASMOTA,
     IR_FORMAT_TUYA,
-    MODEL_ACTIVA,
     MODEL_ATOMBERG,
-    MODEL_GOLDMEDAL,
-    MODEL_ORIENT,
     MODEL_T10,
     MODEL_T12_6,
     NON_RESYNCABLE_ACTIONS,
@@ -63,45 +60,15 @@ _LOGGER = logging.getLogger(__name__)
 
 ATOMBERG_PRESET_MODES = ["Sleep Mode", "Timer", "LED Light"]
 
-ACTIVA_PRESET_MODES = [
-    "Nature Mode",
-    "Smart Mode",
-    "LED Light",
-    "Reverse Mode",
-    "Timer 2 Hours",
-    "Timer 4 Hours",
-    "Timer 8 Hours",
-]
-
-ORIENT_PRESET_MODES = [
-    "LED Light",
-    "Speed Adjust",
-    "Timer 2 Hours",
-    "Timer 4 Hours",
-    "Timer 6 Hours",
-]
-
-GOLDMEDAL_PRESET_MODES = [
-    "Sleep Mode",
-    "LED Light",
-    "Timer 1 Hour",
-    "Timer 2 Hours",
-    "Timer 3 Hours",
-    "Timer 6 Hours",
-]
-
 SUPERFAN_T10_PRESET_MODES = [
     "Breeze Mode",
-    "Eco Mode",
-    "Sleep Mode",
+    "Speed Adjust",
     "2hr Timer",
     "6hr Timer",
 ]
 
 SUPERFAN_T12_6_PRESET_MODES = [
     "Breeze Mode",
-    "Eco Mode",
-    "Sleep Mode",
     "Reverse Mode",
     "Wellness Mode",
     "AC Mix",
@@ -243,18 +210,6 @@ class SuperfanEntity(FanEntity, RestoreEntity):
             self._attr_speed_count = 6
             self._attr_preset_modes = ATOMBERG_PRESET_MODES
             default_pct = 50
-        elif self._model == MODEL_ACTIVA:
-            self._attr_speed_count = 6
-            self._attr_preset_modes = ACTIVA_PRESET_MODES
-            default_pct = 50
-        elif self._model == MODEL_ORIENT:
-            self._attr_speed_count = 5
-            self._attr_preset_modes = ORIENT_PRESET_MODES
-            default_pct = 60
-        elif self._model == MODEL_GOLDMEDAL:
-            self._attr_speed_count = 5
-            self._attr_preset_modes = GOLDMEDAL_PRESET_MODES
-            default_pct = 60
         elif self._model == MODEL_T10:
             self._attr_speed_count = 5
             self._attr_preset_modes = SUPERFAN_T10_PRESET_MODES
@@ -370,23 +325,17 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 )
             )
 
+        self._receiver_subscribed = False
         if self._receiver_id:
             if self._receiver_id.startswith("infrared."):
-                try:
-                    from homeassistant.components.infrared import async_subscribe_receiver
-
+                self._try_subscribe_ir_receiver()
+                if not self._receiver_subscribed:
                     self.async_on_remove(
-                        async_subscribe_receiver(
+                        async_track_state_change_event(
                             self.hass,
-                            self._receiver_id,
-                            self._async_ir_receiver_signal,
+                            [self._receiver_id],
+                            self._async_receiver_availability_changed,
                         )
-                    )
-                except (ImportError, AttributeError) as err:
-                    _LOGGER.warning(
-                        "Native infrared receiver subscription unavailable for %s: %s",
-                        self._receiver_id,
-                        err,
                     )
             else:
                 _LOGGER.debug(
@@ -434,6 +383,40 @@ class SuperfanEntity(FanEntity, RestoreEntity):
 
         self.async_write_ha_state()
 
+    def _try_subscribe_ir_receiver(self) -> bool:
+        """Attempt to subscribe to the configured native infrared receiver."""
+        if not self._receiver_id or self._receiver_subscribed:
+            return self._receiver_subscribed
+        try:
+            from homeassistant.components.infrared import async_subscribe_receiver
+
+            self.async_on_remove(
+                async_subscribe_receiver(
+                    self.hass,
+                    self._receiver_id,
+                    self._async_ir_receiver_signal,
+                )
+            )
+            self._receiver_subscribed = True
+            return True
+        except (ImportError, AttributeError, HomeAssistantError) as err:
+            _LOGGER.warning(
+                "Could not subscribe to infrared receiver %s yet: %s",
+                self._receiver_id,
+                err,
+            )
+            return False
+
+    @callback
+    def _async_receiver_availability_changed(self, event: Event) -> None:
+        """Retry subscribing once the infrared receiver entity becomes available."""
+        if self._receiver_subscribed:
+            return
+        new_state = event.data.get("new_state")
+        if new_state is None or new_state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        self._try_subscribe_ir_receiver()
+
     @callback
     def _async_ir_receiver_signal(self, command: Any) -> bool:
         """Decode incoming raw IR command from infrared.async_subscribe_receiver."""
@@ -461,7 +444,7 @@ class SuperfanEntity(FanEntity, RestoreEntity):
     def _apply_decoded_nec(self, addr: int, cmd: int) -> bool:
         """Apply a decoded NEC (address, command) pair to entity state."""
         try:
-            action = SuperfanNEC.decode_nec(addr, cmd)
+            action = SuperfanNEC.decode_nec(addr, cmd, model=self._model)
             if not action:
                 return False
 
@@ -628,15 +611,15 @@ class SuperfanEntity(FanEntity, RestoreEntity):
             self.hass.async_create_task(self._async_trigger_reconnect_resync())
 
     def _map_speed_to_percentage(self, speed_key: str) -> int:
-        if self._model in (MODEL_ATOMBERG, MODEL_ACTIVA):
+        if self._model == MODEL_ATOMBERG:
             return SPEED_MAP_6.get(speed_key, 50)
-        if self._model in (MODEL_T10, MODEL_ORIENT, MODEL_GOLDMEDAL):
+        if self._model == MODEL_T10:
             return SPEED_MAP_5.get(speed_key, 60)
         return SPEED_MAP_3.get(speed_key, 66)
 
     def _map_percentage_to_speed(self, percentage: int) -> str:
         """Map percentage to discrete model-specific speed key."""
-        if self._model in (MODEL_ATOMBERG, MODEL_ACTIVA):
+        if self._model == MODEL_ATOMBERG:
             if percentage <= 17:
                 return "1"
             if percentage <= 34:
@@ -647,8 +630,8 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 return "4"
             if percentage <= 84:
                 return "5"
-            return "6" if self._model == MODEL_ACTIVA else "Boost"
-        if self._model in (MODEL_T10, MODEL_ORIENT, MODEL_GOLDMEDAL):
+            return "Boost"
+        if self._model == MODEL_T10:
             if percentage <= 20:
                 return "1"
             if percentage <= 40:
@@ -969,7 +952,7 @@ class SuperfanEntity(FanEntity, RestoreEntity):
                 _LOGGER.error("Failed to turn off power switch %s: %s", self._power_switch, err)
                 return
         else:
-            cmd = "Power Off" if self._model == MODEL_ORIENT else "Power"
+            cmd = "Power"
             if cmd not in NON_RESYNCABLE_ACTIONS:
                 self._last_requested_action = cmd
             else:
@@ -1027,36 +1010,30 @@ class SuperfanEntity(FanEntity, RestoreEntity):
         self.async_write_ha_state()
 
     async def async_speed_adjust(self) -> None:
-        """Cycle speed."""
-        await self._ensure_power()
-        if self._model in (MODEL_ATOMBERG, MODEL_ACTIVA):
-            current_pct = self._attr_percentage or self._last_percentage
-            next_pct = 17 if current_pct >= 100 else current_pct + 17
-            await self.async_set_percentage(next_pct)
-        elif self._model in (MODEL_ORIENT, MODEL_T10):
-            await self._send_ir_command("Speed Adjust")
-        else:
-            current_pct = self._attr_percentage or self._last_percentage
-            next_pct = 20 if current_pct >= 100 else current_pct + 20
-            await self.async_set_percentage(next_pct)
-
-    async def async_set_timer(self, duration: int) -> None:
-        """Set the timer."""
+        """Cycle through the model's discrete speed steps."""
         await self._ensure_power()
         if self._model == MODEL_ATOMBERG:
-            await self._send_ir_command("Timer")
-        elif self._model == MODEL_ACTIVA:
-            key = f"Timer {duration} Hours"
-            await self._send_ir_command(key)
-        elif self._model == MODEL_ORIENT:
-            key = f"Timer {duration} Hours"
-            await self._send_ir_command(key)
-        elif self._model == MODEL_GOLDMEDAL:
-            key = f"Timer {duration} Hour" if duration == 1 else f"Timer {duration} Hours"
-            await self._send_ir_command(key)
-        elif duration == 2:
-            key = "2hr Timer" if self._model == MODEL_T12_6 else "2 Hour Timer"
-            await self._send_ir_command(key)
-        elif duration == 6:
-            key = "6hr Timer" if self._model == MODEL_T12_6 else "6 Hour Timer"
-            await self._send_ir_command(key)
+            steps = [16, 33, 50, 66, 83, 100]
+        elif self._model == MODEL_T10:
+            steps = [20, 40, 60, 80, 100]
+        else:
+            steps = [33, 66, 100]
+
+        current_pct = self._attr_percentage or self._last_percentage
+        idx = min(range(len(steps)), key=lambda i: abs(steps[i] - current_pct))
+        next_pct = steps[(idx + 1) % len(steps)]
+        await self.async_set_percentage(next_pct)
+
+    async def async_set_timer(self, duration: int) -> None:
+        """Set a hardware-level sleep timer for models with duration codes."""
+        if self._model == MODEL_ATOMBERG:
+            raise ServiceValidationError(
+                "Atomberg remotes only support a single timer toggle preset and do not accept durations"
+            )
+        if duration not in (2, 6):
+            raise ServiceValidationError(
+                f"Unsupported timer duration '{duration}' hours for {self._model}. Supported durations: 2, 6"
+            )
+        await self._ensure_power()
+        key = "2hr Timer" if duration == 2 else "6hr Timer"
+        await self._send_ir_command(key)

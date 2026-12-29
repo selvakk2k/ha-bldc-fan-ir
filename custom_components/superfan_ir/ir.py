@@ -1,11 +1,8 @@
-"""Multi-Brand 32-Bit NEC Infrared Protocol Engine for Indian BLDC Ceiling Fans.
+"""32-Bit NEC Infrared Protocol Engine for Indian BLDC Ceiling Fans.
 
 Supported 38kHz NEC Carrier Protocols:
 - Superfan (T12/6 & T10): 16-bit address 0x00DF (Hardware-Verified, Physical Remote Capture)
 - Atomberg (Renesa, Efficio, Aris, Studio): 16-bit address 0x00F3 (Captured / SmartIR-Sourced)
-- Activa (Gracia, Energia, Apsara Series): 16-bit address 0x5AA5 (The RMP Apps Database, Unverified on Hardware)
-- Orient Electric (I-Tome, Aeroslim, Wendy, Ecotech): 16-bit address 0x6B94 (The RMP Apps Database, Unverified on Hardware)
-- Goldmedal (Opus Prime, Winzo, Spacio, Aura Lux): 16-bit address 0x5A95 (The RMP Apps Database, Unverified on Hardware)
 
 Transports Supported:
 - Home Assistant Native Infrared (Raw duration microsecond arrays via infrared.*)
@@ -21,10 +18,7 @@ import struct
 from typing import Any
 
 from .const import (
-    MODEL_ACTIVA,
     MODEL_ATOMBERG,
-    MODEL_GOLDMEDAL,
-    MODEL_ORIENT,
     MODEL_T10,
     MODEL_T12_6,
 )
@@ -39,9 +33,6 @@ NEC_RPT_SPACE = 2250
 
 SUPERFAN_ADDRESS = 0x00DF
 ATOMBERG_ADDRESS = 0x00F3
-ACTIVA_ADDRESS = 0x5AA5
-ORIENT_ADDRESS = 0x6B94
-GOLDMEDAL_ADDRESS = 0x5A95
 
 # 1. Superfan Command Bytes
 SUPERFAN_COMMAND_BYTES: dict[str, int] = {
@@ -54,8 +45,6 @@ SUPERFAN_COMMAND_BYTES: dict[str, int] = {
     "Low": 0x94,
     "Medium": 0x95,
     "High": 0x96,
-    "Eco Mode": 0x94,
-    "Sleep Mode": 0x94,
     "2 Hour Timer": 0x9F,
     "2hr Timer": 0x9F,
     "6 Hour Timer": 0x9B,
@@ -114,114 +103,6 @@ ATOMBERG_BYTE_TO_COMMAND: dict[int, str] = {
     0x68: "LED Light",
 }
 
-# 3. Activa Command Bytes (App database, unverified on hardware: 0x5AA5)
-ACTIVA_COMMAND_BYTES: dict[str, int] = {
-    "Power": 0xEA,
-    "1": 0x4A,
-    "2": 0xCA,
-    "3": 0x00,
-    "4": 0xBA,
-    "5": 0x18,
-    "6": 0xD8,
-    "Boost": 0x62,
-    "Nature Mode": 0x98,
-    "Smart Mode": 0xF8,
-    "LED Light": 0x38,
-    "Reverse Mode": 0x48,
-    "Timer 2 Hours": 0x78,
-    "Timer 4 Hours": 0xF2,
-    "Timer 8 Hours": 0x32,
-    "Timer Off": 0xB8,
-}
-
-ACTIVA_BYTE_TO_COMMAND: dict[int, str] = {
-    0xEA: "Power",
-    0x4A: "1",
-    0xCA: "2",
-    0x00: "3",
-    0xBA: "4",
-    0x18: "5",
-    0xD8: "6",
-    0x62: "Boost",
-    0x98: "Nature Mode",
-    0xF8: "Smart Mode",
-    0x38: "LED Light",
-    0x48: "Reverse Mode",
-    0x78: "Timer 2 Hours",
-    0xF2: "Timer 4 Hours",
-    0x32: "Timer 8 Hours",
-    0xB8: "Timer Off",
-}
-
-# 4. Orient Command Bytes (App database, unverified on hardware: 0x6B94)
-ORIENT_COMMAND_BYTES: dict[str, int] = {
-    "Power": 0x52,
-    "Power Off": 0x52,
-    "Power On": 0xAA,
-    "1": 0x7A,
-    "2": 0xFA,
-    "3": 0x3A,
-    "4": 0xBA,
-    "5": 0x4A,
-    "Boost": 0xF2,
-    "Speed Adjust": 0x9A,
-    "LED Light": 0x92,
-    "Timer 2 Hours": 0x2A,
-    "Timer 4 Hours": 0x32,
-    "Timer 6 Hours": 0xD2,
-}
-
-ORIENT_BYTE_TO_COMMAND: dict[int, str] = {
-    0x52: "Power Off",
-    0xAA: "Power On",
-    0x7A: "1",
-    0xFA: "2",
-    0x3A: "3",
-    0xBA: "4",
-    0x4A: "5",
-    0xF2: "Boost",
-    0x9A: "Speed Adjust",
-    0x92: "LED Light",
-    0x2A: "Timer 2 Hours",
-    0x32: "Timer 4 Hours",
-    0xD2: "Timer 6 Hours",
-}
-
-# 5. Goldmedal Command Bytes (App database, unverified on hardware: 0x5A95)
-GOLDMEDAL_COMMAND_BYTES: dict[str, int] = {
-    "Power": 0x33,
-    "1": 0xB3,
-    "2": 0x8B,
-    "3": 0x53,
-    "4": 0x0B,
-    "5": 0x93,
-    "Boost": 0x4B,
-    "Sleep Mode": 0xAB,
-    "LED Light": 0xD3,
-    "Timer 1 Hour": 0x2B,
-    "Timer 2 Hours": 0xFB,
-    "Timer 3 Hours": 0x3B,
-    "Timer 6 Hours": 0x13,
-    "Timer Off": 0x6B,
-}
-
-GOLDMEDAL_BYTE_TO_COMMAND: dict[int, str] = {
-    0x33: "Power",
-    0xB3: "1",
-    0x8B: "2",
-    0x53: "3",
-    0x0B: "4",
-    0x93: "5",
-    0x4B: "Boost",
-    0xAB: "Sleep Mode",
-    0xD3: "LED Light",
-    0x2B: "Timer 1 Hour",
-    0xFB: "Timer 2 Hours",
-    0x3B: "Timer 3 Hours",
-    0x13: "Timer 6 Hours",
-    0x6B: "Timer Off",
-}
-
 
 class SuperfanNEC:
     """Encoder and decoder for Indian BLDC fan NEC IR signals."""
@@ -231,12 +112,6 @@ class SuperfanNEC:
         """Get the 16-bit NEC address for the model."""
         if model == MODEL_ATOMBERG or model == "Atomberg":
             return ATOMBERG_ADDRESS
-        if model == MODEL_ACTIVA or model == "Activa":
-            return ACTIVA_ADDRESS
-        if model == MODEL_ORIENT or model == "Orient":
-            return ORIENT_ADDRESS
-        if model == MODEL_GOLDMEDAL or model == "Goldmedal":
-            return GOLDMEDAL_ADDRESS
         return SUPERFAN_ADDRESS
 
     @staticmethod
@@ -246,21 +121,6 @@ class SuperfanNEC:
             if command_name not in ATOMBERG_COMMAND_BYTES:
                 raise ValueError(f"Unknown Atomberg command: {command_name}")
             return ATOMBERG_COMMAND_BYTES[command_name]
-
-        if model == MODEL_ACTIVA or model == "Activa":
-            if command_name not in ACTIVA_COMMAND_BYTES:
-                raise ValueError(f"Unknown Activa command: {command_name}")
-            return ACTIVA_COMMAND_BYTES[command_name]
-
-        if model == MODEL_ORIENT or model == "Orient":
-            if command_name not in ORIENT_COMMAND_BYTES:
-                raise ValueError(f"Unknown Orient command: {command_name}")
-            return ORIENT_COMMAND_BYTES[command_name]
-
-        if model == MODEL_GOLDMEDAL or model == "Goldmedal":
-            if command_name not in GOLDMEDAL_COMMAND_BYTES:
-                raise ValueError(f"Unknown Goldmedal command: {command_name}")
-            return GOLDMEDAL_COMMAND_BYTES[command_name]
 
         if command_name not in SUPERFAN_COMMAND_BYTES:
             raise ValueError(f"Unknown Superfan command: {command_name}")
@@ -417,18 +277,36 @@ class SuperfanNEC:
         }
 
     @classmethod
-    def decode_nec(cls, address: int, command: int) -> str | None:
-        """Decode received NEC address and command byte into action."""
+    def decode_nec(cls, address: int, command: int, model: str | None = None) -> str | None:
+        """Decode received NEC address and command byte into action, optionally scoped to model."""
+        if model is not None:
+            expected_addr = cls.get_address(model)
+            swapped_addr = ((expected_addr & 0xFF) << 8) | ((expected_addr >> 8) & 0xFF)
+            if address not in (expected_addr, swapped_addr):
+                return None
+
         if address in (SUPERFAN_ADDRESS, 0xDF00):
-            return SUPERFAN_BYTE_TO_COMMAND.get(command)
+            action = SUPERFAN_BYTE_TO_COMMAND.get(command)
+            if not action:
+                return None
+            if model == MODEL_T10:
+                t10_map = {
+                    "Low": "1",
+                    "Medium": "3",
+                    "High": "5",
+                    "2 Hour Timer": "2hr Timer",
+                    "6 Hour Timer": "6hr Timer",
+                }
+                return t10_map.get(action, action)
+            if model == MODEL_T12_6:
+                t12_map = {
+                    "2 Hour Timer": "2hr Timer",
+                    "6 Hour Timer": "6hr Timer",
+                }
+                return t12_map.get(action, action)
+            return action
         if address in (ATOMBERG_ADDRESS, 0x00F3, 0xF300):
             return ATOMBERG_BYTE_TO_COMMAND.get(command) or ATOMBERG_BYTE_TO_COMMAND.get((~command) & 0xFF)
-        if address in (ACTIVA_ADDRESS, 0xA55A):
-            return ACTIVA_BYTE_TO_COMMAND.get(command)
-        if address in (ORIENT_ADDRESS, 0x946B):
-            return ORIENT_BYTE_TO_COMMAND.get(command)
-        if address in (GOLDMEDAL_ADDRESS, 0x955A):
-            return GOLDMEDAL_BYTE_TO_COMMAND.get(command)
         return None
 
 

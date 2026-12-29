@@ -221,9 +221,13 @@ class SuperfanConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.hass.config_entries.async_reload(entry.entry_id)
             return self.async_abort(reason="reconfigure_successful")
 
-        current_name = entry.data.get("name", entry.title)
-        current_model = entry.data.get(CONF_FAN_MODEL, MODEL_ATOMBERG)
-        current_format = entry.data.get(CONF_IR_FORMAT, IR_FORMAT_AUTO)
+        current_name = entry.title or entry.data.get("name", "")
+        current_model = entry.options.get(
+            CONF_FAN_MODEL, entry.data.get(CONF_FAN_MODEL, MODEL_ATOMBERG)
+        )
+        current_format = entry.options.get(
+            CONF_IR_FORMAT, entry.data.get(CONF_IR_FORMAT, IR_FORMAT_AUTO)
+        )
 
         data_schema = vol.Schema({
             vol.Required("name", default=current_name): selector.TextSelector(),

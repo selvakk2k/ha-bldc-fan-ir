@@ -8,12 +8,12 @@ set_timer:
   fields:
     duration:
       name: "Duration"
-      description: "Timer duration in hours (1 to 8, depending on fan model)"
+      description: "Timer duration in hours (Superfan only: 2 or 6)"
       example: 2
       required: true
       selector:
         number:
-          min: 1
-          max: 8
-          step: 1
+          min: 2
+          max: 6
+          step: 4
           mode: box
