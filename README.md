@@ -9,7 +9,7 @@
 
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=flat-square" alt="Marketplace Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=flat-square" alt="Marketplace Default"></a>
   <a href="https://github.com/selvakk2k/ha-bldc-fan-ir/releases/latest"><img src="https://img.shields.io/github/v/release/selvakk2k/ha-bldc-fan-ir?label=Stable&style=flat-square" alt="Stable"></a>
   <a href="https://github.com/selvakk2k/ha-bldc-fan-ir/releases"><img src="https://img.shields.io/github/v/release/selvakk2k/ha-bldc-fan-ir?include_prereleases&label=Beta&color=orange&style=flat-square" alt="Beta"></a>
   <a href="https://github.com/selvakk2k"><img src="https://img.shields.io/badge/AI%20Assisted-Antigravity%20%7C%20Claude%20%7C%20CodeRabbit-blueviolet?style=flat-square" alt="AI-Assisted"></a>
@@ -109,11 +109,10 @@ The integration automatically generates and encodes signals for all supported bl
 
 **Home Assistant `2026.11+` (Marketplace):**
 1. Click the **Open Marketplace repository** button above, or go to **Settings** → **Marketplace**.
-2. Select **Add from link** (upper-right), enter `https://github.com/selvakk2k/ha-bldc-fan-ir` (connect GitHub if prompted), and select **Add** *(if prompted for **Type**, select **Integration**)*.
-3. Open **Indian BLDC Fan IR**, select **Download**, and restart Home Assistant.
+2. Search for **Indian BLDC Fan IR**, open it, select **Download**, and restart Home Assistant.
 
 **Home Assistant `<= 2026.10` (Legacy HACS):**
-1. Open **HACS** in your sidebar → top-right menu (⋮) → **Custom repositories** → Add `https://github.com/selvakk2k/ha-bldc-fan-ir` with category **Integration**.
+1. Open **HACS** in your sidebar.
 2. Search for **Indian BLDC Fan IR**, click **Download**, and restart Home Assistant.
 
 ### Method 2: Manual Installation
