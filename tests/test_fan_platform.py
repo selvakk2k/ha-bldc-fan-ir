@@ -5,7 +5,6 @@ from homeassistant.core import Event
 from custom_components.superfan_ir.fan import SuperfanEntity
 from custom_components.superfan_ir.const import (
     MODEL_ATOMBERG,
-    MODEL_ORIENT,
     MODEL_T10,
     MODEL_T12_6,
     BACKEND_INFRARED,
@@ -231,16 +230,16 @@ async def test_send_ir_command_auto_detect_broadlink(mock_entry):
 @pytest.mark.asyncio
 async def test_send_ir_command_pronto(mock_entry):
     """Test that IR_FORMAT_PRONTO dispatches universal CCF Pronto hex via remote.send_command."""
-    from custom_components.superfan_ir.const import IR_FORMAT_PRONTO, MODEL_ACTIVA
+    from custom_components.superfan_ir.const import IR_FORMAT_PRONTO
     from custom_components.superfan_ir.ir import SuperfanNEC
 
     fan = SuperfanEntity(
         entry=mock_entry,
-        fan_model=MODEL_ACTIVA,
+        fan_model=MODEL_ATOMBERG,
         emitter_id="remote.itach_blaster",
         ir_format=IR_FORMAT_PRONTO,
     )
-    fan.entity_id = "fan.test_activa"
+    fan.entity_id = "fan.test_atomberg"
     fan.hass = MagicMock()
     fan.hass.services.async_call = AsyncMock()
 
@@ -250,7 +249,7 @@ async def test_send_ir_command_pronto(mock_entry):
     assert domain == "remote"
     assert service == "send_command"
     assert service_data["entity_id"] == "remote.itach_blaster"
-    expected_pronto = SuperfanNEC.get_pronto_hex("Power", MODEL_ACTIVA)
+    expected_pronto = SuperfanNEC.get_pronto_hex("Power", MODEL_ATOMBERG)
     assert service_data["command"][0] == expected_pronto
     assert expected_pronto.startswith("0000 006D")
 
@@ -695,39 +694,6 @@ async def test_guarded_resync_toggle_power_not_resynced(mock_entry):
     with patch.object(fan, "_send_ir_command", new_callable=AsyncMock) as mock_resync:
         await fan._async_emitter_state_changed(reconnect_event)
         mock_resync.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_guarded_resync_discrete_power_off_resynced_for_orient(mock_entry):
-    """Test that Orient's discrete Power Off command safely resyncs on reconnect."""
-    fan = SuperfanEntity(
-        entry=mock_entry,
-        fan_model=MODEL_ORIENT,
-        emitter_id="infrared.living_blaster",
-    )
-    fan.entity_id = "fan.test_fan"
-    fan.hass = MagicMock()
-
-    with patch.object(fan, "_send_ir_command", new_callable=AsyncMock) as mock_send, patch.object(
-        fan, "async_write_ha_state"
-    ):
-        mock_send.return_value = True
-        await fan.async_turn_off()
-        # Discrete Power Off is idempotent and safe to record for resync
-        assert fan._last_requested_action == "Power Off"
-        mock_send.assert_called_once_with("Power Off")
-
-    # Emitter reconnect event occurs
-    reconnect_event = MagicMock(spec=Event)
-    reconnect_event.data = {
-        "old_state": MagicMock(state="unavailable"),
-        "new_state": MagicMock(state="available"),
-    }
-
-    with patch.object(fan, "_send_ir_command", new_callable=AsyncMock) as mock_resync:
-        mock_resync.return_value = True
-        await fan._async_emitter_state_changed(reconnect_event)
-        mock_resync.assert_called_once_with("Power Off")
         assert fan._last_requested_action is None
 
 
@@ -1235,6 +1201,80 @@ async def test_async_setup_entry_subscribes_availability_topic(mock_entry):
     msg_online.payload = "Online"
     callback_fn(msg_online)
     assert entry_data.ir_blaster_available_override is True
+
+
+def test_ir_receiver_subscribe_logs_debug_during_startup(mock_entry, caplog):
+    """Test deferred IR receiver subscription logs DEBUG while HA is starting."""
+    import logging
+    import sys
+    import types
+    from homeassistant.exceptions import HomeAssistantError
+
+    fan = SuperfanEntity(
+        entry=mock_entry,
+        fan_model=MODEL_T10,
+        backend=BACKEND_INFRARED,
+        emitter_id="infrared.living_blaster",
+        receiver_id="infrared.room_2_ir_blaster_ir_receiver",
+    )
+    fan.hass = MagicMock()
+    fan.hass.is_running = False
+    fan._receiver_subscribed = False
+
+    ir_mod = types.ModuleType("homeassistant.components.infrared")
+    ir_mod.async_subscribe_receiver = MagicMock(
+        side_effect=HomeAssistantError(
+            "Infrared receiver entity `infrared.room_2_ir_blaster_ir_receiver` not found"
+        )
+    )
+
+    with (
+        patch.dict(sys.modules, {"homeassistant.components.infrared": ir_mod}),
+        caplog.at_level(logging.DEBUG, logger="custom_components.superfan_ir.fan"),
+    ):
+        result = fan._try_subscribe_ir_receiver()
+
+    assert result is False
+    assert fan._receiver_subscribed is False
+    assert any(r.levelno == logging.DEBUG and "not ready during startup" in r.message for r in caplog.records)
+    assert not any(r.levelno >= logging.WARNING for r in caplog.records)
+
+
+def test_ir_receiver_subscribe_logs_warning_when_running(mock_entry, caplog):
+    """Test IR receiver subscription failure logs WARNING once HA is running."""
+    import logging
+    import sys
+    import types
+    from homeassistant.exceptions import HomeAssistantError
+
+    fan = SuperfanEntity(
+        entry=mock_entry,
+        fan_model=MODEL_T10,
+        backend=BACKEND_INFRARED,
+        emitter_id="infrared.living_blaster",
+        receiver_id="infrared.room_2_ir_blaster_ir_receiver",
+    )
+    fan.hass = MagicMock()
+    fan.hass.is_running = True
+    fan._receiver_subscribed = False
+
+    ir_mod = types.ModuleType("homeassistant.components.infrared")
+    ir_mod.async_subscribe_receiver = MagicMock(
+        side_effect=HomeAssistantError(
+            "Infrared receiver entity `infrared.room_2_ir_blaster_ir_receiver` not found"
+        )
+    )
+
+    with (
+        patch.dict(sys.modules, {"homeassistant.components.infrared": ir_mod}),
+        caplog.at_level(logging.DEBUG, logger="custom_components.superfan_ir.fan"),
+    ):
+        result = fan._try_subscribe_ir_receiver()
+
+    assert result is False
+    assert fan._receiver_subscribed is False
+    assert any(r.levelno == logging.WARNING and "Could not subscribe" in r.message for r in caplog.records)
+
 
 
 

@@ -393,8 +393,6 @@ async def test_options_flow_clears_availability_entity():
 @pytest.mark.asyncio
 async def test_reconfigure_flow():
     """Test reconfigure flow updates name and model in-place."""
-    from custom_components.superfan_ir.const import MODEL_ORIENT
-
     entry = MagicMock()
     entry.entry_id = "test_reconfigure_1"
     entry.title = "Old Fan Name"
@@ -418,13 +416,13 @@ async def test_reconfigure_flow():
     # Submit updated configuration
     res2 = await flow.async_step_reconfigure({
         "name": "Updated Fan Name",
-        CONF_FAN_MODEL: MODEL_ORIENT,
+        CONF_FAN_MODEL: MODEL_T10,
         CONF_IR_FORMAT: IR_FORMAT_PRONTO,
     })
     assert res2["type"] == "abort"
     assert res2["reason"] == "reconfigure_successful"
     assert entry.data["name"] == "Updated Fan Name"
-    assert entry.data[CONF_FAN_MODEL] == MODEL_ORIENT
+    assert entry.data[CONF_FAN_MODEL] == MODEL_T10
     assert entry.data[CONF_IR_FORMAT] == IR_FORMAT_PRONTO
 
 

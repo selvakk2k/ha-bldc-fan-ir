@@ -412,11 +412,18 @@ class SuperfanEntity(FanEntity, RestoreEntity):
             self._receiver_subscribed = True
             return True
         except (ImportError, AttributeError, HomeAssistantError) as err:
-            _LOGGER.warning(
-                "Could not subscribe to infrared receiver %s yet: %s",
-                self._receiver_id,
-                err,
-            )
+            if isinstance(err, HomeAssistantError) and not getattr(self.hass, "is_running", True):
+                _LOGGER.debug(
+                    "Infrared receiver %s not ready during startup yet; will retry when available: %s",
+                    self._receiver_id,
+                    err,
+                )
+            else:
+                _LOGGER.warning(
+                    "Could not subscribe to infrared receiver %s yet: %s",
+                    self._receiver_id,
+                    err,
+                )
             return False
 
     @callback
