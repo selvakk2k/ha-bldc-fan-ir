@@ -742,6 +742,7 @@ async def test_guarded_resync_toggle_presets_not_resynced(mock_entry):
         mock_send.return_value = True
         await fan_t12.async_set_preset_mode("Reverse Mode")
         assert fan_t12._last_requested_action is None
+        assert fan_t12.preset_mode == "Reverse Mode"
         mock_send.assert_called_once_with("Reverse Mode")
 
     with patch.object(fan_t12, "_send_ir_command", new_callable=AsyncMock) as mock_resync:
@@ -1274,6 +1275,50 @@ def test_ir_receiver_subscribe_logs_warning_when_running(mock_entry, caplog):
     assert result is False
     assert fan._receiver_subscribed is False
     assert any(r.levelno == logging.WARNING and "Could not subscribe" in r.message for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_reverse_mode_updates_preset_state_and_ir_receiver(mock_entry):
+    """Test Reverse Mode sets preset_mode via both HA command and IR receiver."""
+    fan = SuperfanEntity(
+        entry=mock_entry,
+        fan_model=MODEL_T12_6,
+        backend=BACKEND_INFRARED,
+        emitter_id="infrared.living_blaster",
+        receiver_id="sensor.esphome_ir_receiver",
+    )
+    fan.entity_id = "fan.test_t12_fan"
+    fan.hass = MagicMock()
+    fan.hass.services.async_call = AsyncMock()
+
+    # HA command path: Reverse Mode is a fixed-speed running preset
+    with patch.object(fan, "_send_ir_command", new_callable=AsyncMock) as mock_send, patch.object(
+        fan, "async_write_ha_state"
+    ) as mock_write:
+        mock_send.return_value = True
+        await fan.async_set_preset_mode("Reverse Mode")
+        assert fan.is_on is True
+        assert fan.preset_mode == "Reverse Mode"
+        assert fan._last_preset_mode == "Reverse Mode"
+        assert fan.percentage is None
+        mock_write.assert_called()
+
+    # Reset state and verify physical IR receiver path (Superfan addr=0xDF00, cmd=0x8C)
+    fan._attr_is_on = False
+    fan._attr_preset_mode = None
+    fan._last_preset_mode = None
+    fan._attr_percentage = 50
+    fan._last_command_time = 0.0
+
+    event_handled = False
+    with patch.object(fan, "async_write_ha_state") as mock_write:
+        event_handled = fan._apply_decoded_nec(0xDF00, 0x8C)
+        assert event_handled is True
+        assert fan.is_on is True
+        assert fan.preset_mode == "Reverse Mode"
+        assert fan._last_preset_mode == "Reverse Mode"
+        assert fan.percentage is None
+        mock_write.assert_called()
 
 
 

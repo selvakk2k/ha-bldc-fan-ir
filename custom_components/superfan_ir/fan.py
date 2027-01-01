@@ -82,6 +82,7 @@ SUPERFAN_T12_6_PRESET_MODES = [
 RESUMABLE_PRESET_MODES = frozenset({
     "Breeze Mode",
     "Eco Mode",
+    "Reverse Mode",
     "Sleep Mode",
     "Wellness Mode",
     "AC Mix",
